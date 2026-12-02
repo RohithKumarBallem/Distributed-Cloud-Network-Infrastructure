@@ -1,0 +1,31 @@
+{
+  "origin": "svc.internal.",
+  "ns": "ns1.svc.internal.",
+  "serial": 1,
+  "health_checks": {
+    "web1": {"type": "http", "target": "backend-web1:9000", "path": "/healthz"},
+    "web2": {"type": "http", "target": "backend-web2:9000", "path": "/healthz"},
+    "dr":   {"type": "http", "target": "backend-api2:9000",  "path": "/healthz"}
+  },
+  "records": [
+    {"name": "ns1.svc.internal.", "type": "A", "ttl": 300, "values": ["127.0.0.1"]},
+
+    {"name": "web.svc.internal.", "type": "A", "policy": "weighted", "set_id": "web1", "weight": 70, "ttl": 30,
+     "values": ["10.20.0.11"], "health_check": "web1"},
+    {"name": "web.svc.internal.", "type": "A", "policy": "weighted", "set_id": "web2", "weight": 30, "ttl": 30,
+     "values": ["10.20.4.11"], "health_check": "web2"},
+
+    {"name": "app.svc.internal.", "type": "A", "policy": "failover", "set_id": "primary", "failover": "primary", "ttl": 30,
+     "values": ["10.20.0.21"], "health_check": "web1"},
+    {"name": "app.svc.internal.", "type": "A", "policy": "failover", "set_id": "secondary", "failover": "secondary", "ttl": 30,
+     "values": ["10.20.4.21"]},
+
+    {"name": "nodes.svc.internal.", "type": "A", "policy": "multivalue", "set_id": "n1", "ttl": 30,
+     "values": ["10.20.0.31"], "health_check": "web1"},
+    {"name": "nodes.svc.internal.", "type": "A", "policy": "multivalue", "set_id": "n2", "ttl": 30,
+     "values": ["10.20.4.31"], "health_check": "web2"},
+
+    {"name": "www.svc.internal.", "type": "CNAME", "values": ["web.svc.internal."]},
+    {"name": "*.tenants.svc.internal.", "type": "A", "ttl": 60, "values": ["10.20.0.50"]}
+  ]
+}

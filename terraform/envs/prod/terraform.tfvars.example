@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars. The network plan itself lives in network.auto.tfvars.json
+# (regenerate with: go run ./cmd/netplan -vpc 10.20.0.0/16 -format tfvars > terraform/envs/prod/network.auto.tfvars.json).
+name         = "cloudnet"
+region       = "us-east-1"
+artifact_url = "https://example-artifacts.s3.amazonaws.com/backend-linux-amd64"
+
+# Optional: HTTPS and public DNS
+# certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/..."
+# public_domain   = "example.com"

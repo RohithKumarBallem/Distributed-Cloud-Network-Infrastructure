@@ -1,0 +1,38 @@
+{
+  "listen": ":8080",
+  "max_conns": 50000,
+  "retries": 2,
+  "upstreams": {
+    "web": {
+      "algorithm": "round_robin",
+      "backends": [
+        {"name": "web1", "url": "http://backend-web1:9000", "weight": 2},
+        {"name": "web2", "url": "http://backend-web2:9000", "weight": 1}
+      ],
+      "health": {"path": "/healthz", "interval": "2s", "timeout": "1s", "rise": 2, "fall": 3},
+      "eject_after": 3,
+      "cooldown": "10s"
+    },
+    "api": {
+      "algorithm": "least_connections",
+      "backends": [
+        {"name": "api1", "url": "http://backend-api1:9000", "weight": 1},
+        {"name": "api2", "url": "http://backend-api2:9000", "weight": 1}
+      ],
+      "health": {"path": "/healthz", "interval": "2s", "timeout": "1s", "rise": 2, "fall": 3}
+    },
+    "sessions": {
+      "algorithm": "ip_hash",
+      "backends": [
+        {"name": "web1", "url": "http://backend-web1:9000", "weight": 1},
+        {"name": "web2", "url": "http://backend-web2:9000", "weight": 1}
+      ],
+      "health": {"path": "/healthz", "interval": "2s", "timeout": "1s", "rise": 2, "fall": 3}
+    }
+  },
+  "routes": [
+    {"name": "default",  "path_prefix": "/",         "upstream": "web"},
+    {"name": "api",      "path_prefix": "/api",      "upstream": "api", "strip_prefix": true},
+    {"name": "sessions", "path_prefix": "/sessions", "upstream": "sessions"}
+  ]
+}
