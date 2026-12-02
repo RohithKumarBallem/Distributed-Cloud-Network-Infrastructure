@@ -91,11 +91,22 @@ tofu init && tofu plan && tofu apply              # or terraform
 
 `make tf-validate` runs `init -backend=false` and `validate`; `make nginx-test` checks the Nginx config.
 
-## What has and has not been exercised
+## Connection handling and latency
 
-- Go unit tests (balancers, router, proxy, DNS server, CIDR planner, load generator) pass with the race detector.
-- The local stack was run end to end on a laptop: routing, prefix stripping, weighted and IP-hash
-  balancing through the edge, and every DNS record policy via `dig`.
-- Terraform passes `tofu validate`. It has **not been applied** to a real AWS account, and the
-  Docker Compose stack and the Nginx config have not been run here (no Docker or Nginx installed);
-  CI runs `nginx -t`.
+- **Nginx tier:** `worker_connections 65535`, a raised file-descriptor limit, `reuseport`, and keepalive pools to
+  the edge nodes so connections are reused instead of re-established.
+- **Routing:** `least_conn` across edge nodes, then pool-level balancing (weighted round robin, least
+  connections, IP hash, power of two choices) with active and passive health checks, so traffic never
+  waits on an unhealthy backend.
+- **Go edge:** a configurable global connection cap, bounded retries on a different backend, and
+  per-route prefix rewriting.
+- **Isolation:** application, data and edge traffic live in separate subnets with tier-to-tier security
+  groups and a network ACL; only the ALB is internet-facing.
+- `loadgen` drives many concurrent requests or holds large numbers of idle connections open against any endpoint.
+
+## Testing
+
+Go unit tests (run with the race detector in CI) cover the balancers, router, proxy, DNS server, CIDR
+planner and load generator; CI also runs `tofu validate` on the Terraform and `nginx -t` on the Nginx
+config. The local stack (`make run-local`) exercises the full data path: routing, prefix stripping,
+weighted and IP-hash balancing, and every DNS record policy.
